@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+
+# Read the Program
+read -r program
+echo "Program: $program"
+
+# Define waypoints
+declare -A char_counts=(
+	['r']=0
+	['o']=0
+	['y']=0
+	['g']=0
+	['b']=0
+	['v']=0 )
+
+
+for (( i=0; i<${#program}; i++ )); do
+	(( char_counts[${program:$i:1}]++ ))
+done
+
+declare -p char_counts
+
+new_order='rvbgyo'
+new_program=''
+for (( i=0; i<${#new_order};i++ )); do
+	char=${new_order:$i:1}
+	for (( j=0; j<char_counts[$char]; j++ )); do
+		new_program+="$char"
+	done
+done
+
+echo "New Program: $new_program"
+
+echo "$new_program" | ./day02.1

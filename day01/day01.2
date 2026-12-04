@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+
+ids=( $(sort ./day01.data | uniq -c | sort | awk '{print $2}'))
+
+echo 'The three ids that appear less often are:'
+result=1
+for i in {0..2}; do
+    echo "${ids[i]}"
+    (( result*="${ids[i]}" ))
+done
+
+echo "result is $result"

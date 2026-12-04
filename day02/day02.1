@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+
+# Read the Program
+read -r program
+echo "Program: $program"
+
+# Define waypoints
+declare -A waypoints=(
+	['r']=0
+	['o']=1
+	['y']=2
+	['g']=3
+	['b']=4
+	['v']=5 )
+
+total_length="${#waypoints[@]}"
+
+# Initialize distance
+total_distance=0
+
+# Initial position
+actual='r'
+
+for (( i=0; i<${#program}; i++ )); do
+	jump="${program:$i:1}"
+	if (( ${waypoints[$jump]} > ${waypoints[$actual]} )); then
+		(( total_distance+= ${waypoints[$jump]} - ${waypoints[$actual]} ))
+	else
+		(( total_distance+=total_length - (${waypoints[$actual]} - ${waypoints[$jump]}) ))
+	fi
+	actual="$jump"
+done
+
+echo "Total distance is: $total_distance"
