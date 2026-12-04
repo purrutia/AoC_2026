@@ -31,4 +31,4 @@ done
 
 echo "New Program: $new_program"
 
-echo "$new_program" | ./day02.1
+echo "$new_program" | ./day02_1
