@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+
+read -ra buttons
+# declare -p buttons
+
+generate_comb() {
+	local -n b_comb="$1"
+	local -n thebuttons="$2"
+	# button 1
+	for button1 in "${thebuttons[@]}"; do
+		b_comb+=("$button1")
+		# button 2
+		for button2 in "${thebuttons[@]}"; do
+			b_comb+=( "$button1 $button2")
+			# button 3
+			for button3 in "${thebuttons[@]}"; do
+				b_comb+=( "$button1 $button2 $button3")
+			done
+		done
+	done
+}
+
+append_num() {
+	local current_num="$1"
+	local num="$2"
+	if [[ "$current_num" == '0' ]]; then
+		echo "$num"
+	else
+		echo "$current_num$num"
+	fi
+}
+
+mult_num() {
+	local current_num="$1"
+	local num="$2"
+
+	echo "$(( current_num * num ))"
+}
+
+div_num() {
+	local current_num="$1"
+	local num="$2"
+
+	echo "$(( current_num / num ))"
+}
+
+replace_num() {
+	local current_num="$1"
+	local original="$2"
+	local replacement="$3"
+
+	echo "${current_num//$original/$replacement}"
+}
+
+octal() {
+	local current_num="$1"
+	printf "%o\n" "$(( 10#$current_num ))"
+}
+
+backspace() {
+	local current_num="$1"
+	if (( "${#current_num}" == 1 )) ; then
+		echo '0'
+	else
+		echo "${current_num:0:-1}"
+	fi
+
+}
+button_combinations=()
+generate_comb button_combinations buttons
+declare -A results
+for combination in "${button_combinations[@]}"; do
+	echo "Combination: $combination"
+	read -ra the_combination <<< "$combination"
+	declare -p the_combination
+	current='0'
+	for button in "${the_combination[@]}"; do
+		if [[ "$button" =~ ^\[([0-9]+)\]$ ]]; then 
+			current="$( append_num $current ${BASH_REMATCH[1]})"
+		elif [[ "$button" =~ ^\[\*([0-9]+)\]$ ]]; then
+			current="$(mult_num $current ${BASH_REMATCH[1]})"
+		elif [[ "$button" =~ ^\[\/([0-9]+)\]$ ]]; then 
+			current="$(div_num $current ${BASH_REMATCH[1]})"
+		elif [[ "$button" =~ ^\[([0-9]+)-\>([0-9]+)\]$ ]]; then 
+			current="$( replace_num $current ${BASH_REMATCH[1]} ${BASH_REMATCH[2]})"
+		elif [[ "$button" =~ ^\[oct\]$ ]]; then 
+			current="$(octal $current)"
+		elif [[ "$button" =~ ^\[bksp\]$ ]]; then 
+			current="$(backspace $current)"
+		fi
+	done
+	results["$current"]=1
+	echo "$current"
+done
+
+sum_of_all='0'
+for key in "${!results[@]}"; do
+	((sum_of_all+=key))
+done
+echo "Sum of all = $sum_of_all"

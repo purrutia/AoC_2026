@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+
+# Read the map
+mapfile -t map
+declare -p map
+
+# lenght of the map
+maplen="${#map[0]}"
+
+squares=0
+
+((maxsteps=maplen-1))
+
+for (( y1=0; y1 < (maplen - 1); y1++ )); do
+  for (( x1=0; x1 < (maplen -1); x1++ )); do
+    if [[ "${map[y1]:x1:1}" == '#' ]]; then
+      # tree found
+      # find x2,y2
+      for (( stepx = 1; stepx <= maxsteps; stepx++ )); do
+        for (( stepy = 0; stepy <= maxsteps; stepy++ )); do
+          if (( (stepx + stepy) > maxsteps )); then
+            break
+          fi
+          ((x2 = x1 + stepx))
+          ((y2 = y1 + stepy))
+          if (( x2 < maplen && y2 < maplen )) && [[ "${map[y2]:x2:1}" == '#' ]]; then
+            # define (x3, y3)
+            (( x3 = x2 - stepy ))
+            (( y3 = y2 + stepx ))
+            if (( x3 >= 0 && y3 < maplen )) && [[ "${map[y3]:x3:1}" == '#' ]]; then
+              # define (x4, y4)
+              (( x4 = x3 - stepx ))
+              (( y4 = y3 - stepy ))
+              if (( x4 >= 0 && y4 < maplen )) && [[ "${map[y4]:x4:1}" == '#' ]]; then
+                echo "Tree square found!"
+                # add square
+                (( squares++ ))
+                echo "Tree squares: $squares"
+              fi
+            fi
+          fi
+        done
+      done
+    fi
+  done
+done
+echo "TOTAL TREE SQUARES: $squares"

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+
+# Read the map
+mapfile -t map
+declare -p map
+
+# lenght of the map
+maplen="${#map[0]}"
+
+squares=0
+
+# Go for each line
+for (( line=0; line < (maplen - 1); line++ )); do
+	# find the first tree
+	for (( pos=0; pos<maplen; pos++ )); do
+		if [[ ${map[line]:pos:1} == "#" ]]; then
+			# find next tree in line
+			for (( nextpos = pos + 1; nextpos < maplen; nextpos++ )); do
+				if [[ ${map[line]:nextpos:1} == '#' ]]; then
+					# Check if square
+					(( distance = nextpos - pos ))
+					if (( (line + distance) > (maplen - 1) )); then
+						continue
+					fi
+					if [[ ${map[((line+distance))]:pos:1} == '#' && ${map[((line+distance))]:nextpos:1} == '#' ]]; then
+						(( squares++ ))
+					fi
+				fi
+			done
+		fi
+	done
+done
+
+echo "Squares found: $squares"

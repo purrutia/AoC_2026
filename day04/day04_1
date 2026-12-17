@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+
+# read the barcode
+mapfile -t barcodes
+
+total_instructions=0
+
+generate_barcode() {
+	local instructions=$1
+	local length=$2
+	local bc_generated=''
+	for (( i=0; i<length; i++ )); do
+		bc_generated+="$instructions"
+		if (( ${#bc_generated} > $length )); then
+			break
+		fi
+	done
+	bc_generated="${bc_generated:0:length}"
+	echo "$bc_generated"
+}
+
+# Main loop
+for barcode in "${barcodes[@]}"; do
+	declare -A get_chars=()
+	
+	echo "$barcode"
+	bc_length="${#barcode}"
+
+	# get valid chars for barcode
+	for (( i=0; i<$bc_length; i++ )); do
+		char=${barcode:i:1}
+		if [[ "$char" == '?' ]]; then
+			continue
+		fi
+		get_chars[$char]=1
+	done
+
+	# valid chars are the keys from get_chars
+	chars=( "${!get_chars[@]}" )
+
+	# if no or one char in chars just one instruction is needed
+	if (( ${#chars[@]} == 0 || ${#chars[@]} == 1 )); then
+		(( total_instructions+=1 ))
+		echo "Instructions qty added: 1"
+		continue
+	fi
+
+	# iterate over the barcode
+	instructions=()
+	match="false"
+	for (( i=0; i<bc_length; i++ )); do
+		bcchar="${barcode:i:1}"
+		# Generate list of possible instructions
+		if [[ "$bcchar" == '?' ]]; then
+			# if is '?' we need to add all possible `chars` values to the instructions
+			#
+			# We need to handle the first case, when instructions is empty
+			if (( ${#instructions} > 0 )); then
+				new_instructions=()
+				for instruction in "${instructions[@]}"; do
+					for char in "${chars[@]}"; do
+						new_instructions+=( "$instruction$char" )
+					done
+				done
+				instructions=( "${new_instructions[@]}" )
+			else
+				# this is the first case when instructions is empty
+				instructions=( "${chars[@]}" )
+			fi
+		else
+			# is not a question mark
+			if (( ${#instructions} > 0 )); then
+				new_instructions=()
+				for instruction in "${instructions[@]}"; do
+						new_instructions+=( "$instruction$bcchar" )
+				done
+				instructions=( "${new_instructions[@]}" )
+			else
+				# this is the first case when instructions is empty
+				instructions=( "$bcchar" )
+			fi
+		fi
+
+		# Iterate over instructions to try to find a match
+		for instruction in "${instructions[@]}"; do
+			# echo "Trying instruction: $instruction"
+			bc_gen="$(generate_barcode $instruction $bc_length)"
+			# echo "Test: $bc_gen : $barcode"
+			if [[ $bc_gen == $barcode ]]; then
+				# founded!
+				# echo "Found!"
+				echo "Instruction: $instruction"
+				echo "Solution: $bc_gen : $barcode"
+				echo "Instructions qty added: ${#instruction}"
+				(( total_instructions += "${#instruction}" ))
+				match="true"
+				break
+			fi
+		done
+		
+		# if we find a match we break and go for the next barcode
+		if [[ "$match" == 'true' ]]; then
+			break
+		fi
+	done
+	
+done
+echo "Total instructions is $total_instructions"

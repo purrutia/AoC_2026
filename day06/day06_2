@@ -1,0 +1,175 @@
+#!/usr/bin/env bash
+
+add_neighbor() {
+	local the_light="$1"
+	local the_neighbor="$2"
+
+	if [[ " ${lights[$the_light]} " != *" $the_neighbor "* ]]; then
+		lights["$the_light"]+="${lights[$the_light]:+ }$the_neighbor"
+	fi
+
+}
+
+# get_distance() {
+# 	local the_light="$1"
+# 	local direction="$2"
+# 	local distance="$3"
+#
+# 	echo "Checking light: $the_light" >&2
+# 	((distance++))
+# 	read -ra the_neighbors <<< "${lights[$the_light]}"
+# 	for (( i=0; i<"${#the_neighbors[@]}"; i++ )); do
+# 		echo "Neighbor $i: ${the_neighbors[$i]}" >&2
+# 	done
+# 	if (( "${#the_neighbors[@]}" < 4 )); then
+# 		echo "Distance: $distance" >&2
+# 		echo "$distance"
+# 	else
+# 		sleep 1
+# 		get_distance "${the_neighbors[$direction]}" "$direction" "$distance"
+# 	fi
+#
+# }
+#
+
+while read -r line; do
+	read -ra instruction_manual <<< "${line//[-,]/ }"
+	light="${instruction_manual[0]}"
+	for neighbor in "${instruction_manual[@]:1}"; do
+		add_neighbor "$light" "$neighbor"
+		add_neighbor "$neighbor" "$light"
+	done
+done
+
+on_side=0
+corners=()
+for l in "${!lights[@]}";do
+	read -ra vecinos <<< "${lights[$l]}"
+	if (( "${#vecinos[@]}" == 2 )); then
+		corners+=("$l")
+	fi
+	if (( "${#vecinos[@]}" == 3 )); then
+		((on_side++))
+	fi
+done
+side="$((on_side/4 + 2))"
+middle_row="$((side/2))"
+middle_point="$middle_row $middle_row"
+echo "Side: $side"
+echo "Middle row: $middle_row" 
+echo "Middle point: $middle_point"
+declare -p corners
+
+declare -A grid
+
+light="${corners[3]}"
+previous="$light"
+for (( y = 0; y < side; y++ )); do
+	for (( x = 0; x < side; x++ )); do
+		
+		# origin
+		if [[ "$x" == '0' && "$y" == '0' ]]; then
+			grid["$light"]="$x $y"
+			read -ra neighbors <<< "${lights[$light]}"
+			light="${neighbors[1]}"
+			continue
+		fi
+		# first row
+		if [[ $y == '0' ]]; then
+			grid["$light"]="$x $y"
+			if [[ "$x" == "$((side-1))" ]]; then
+				continue
+			fi
+			read -ra neighbors <<< "${lights[$light]}"
+			for neighbor in "${neighbors[@]}"; do
+				len=$(wc -w <<< "${lights[$neighbor]}")
+				if (( "$len" > 3 )); then
+					continue
+				elif [[ -n "${grid[$neighbor]}" ]]; then
+					continue
+				else
+					light="$neighbor"
+					break
+				fi
+			done
+		else
+			# second to n row
+			if [[ "$x" == '0' ]]; then
+				# need to get the first element of the row
+				read -ra neighbors <<< "${lights[$previous]}"
+				for neighbor in "${neighbors[@]}"; do
+					if [[ -z "${grid[$neighbor]}" ]]; then
+						light="$neighbor"
+						previous="$light"
+						break
+					fi
+				done
+			fi
+			grid["$light"]="$x $y"
+			# If I'm on the last element of the row
+			if [[ "$x" == "$((side-1))" ]]; then
+				continue
+			fi
+			read -ra neighbors <<< "${lights[$light]}"
+			# connection to the next neighbor to previous row
+			pcoord="$((x+1)) $((y-1))"
+			yprev=''
+			for element in "${!grid[@]}"; do
+				if [[ "${grid[$element]}" == "$pcoord" ]]; then
+					yprev="$element"
+					break
+				fi
+			done
+			for neighbor in "${neighbors[@]}"; do
+				if [[ " ${lights[$yprev]} " == *" $neighbor "* && -z "${grid[$neighbor]}" ]]; then
+					light="$neighbor"
+					break
+				fi
+			done
+			
+		fi
+	done
+done
+
+for light in "${!grid[@]}"; do
+	if [[ "${grid[$light]}" == "$middle_point" ]]; then
+		echo "The light at the middle point is: $light"
+		break
+	fi
+done
+
+echo "Light 1: ${grid[1]}"
+echo "Light 2: ${grid[2]}"
+echo "Light 3: ${grid[3]}"
+echo "Light 2026: ${grid[2026]}"
+read -ra coord <<< "${grid[2026]}"
+echo "Light 2026 new coordinates: $((coord[0] + 20)) $((coord[1] + 26))"
+
+# for key in "${!lights[@]}"; do
+# 	echo "Testing light: $key"
+# 	read -ra neighbors <<< "${lights[$key]}"
+# 	neighbors_len="${#neighbors[@]}"
+# 	if (( neighbors_len < 4 )); then
+# 		# I'm in a corner or side, not middle
+# 		continue
+# 	fi
+# 	distance_up="$(get_distance "${neighbors[0]}" '0' '0')"
+# 	distance_down="$(get_distance "${neighbors[1]}" '1' '0')"
+# 	distance_left="$(get_distance "${neighbors[2]}" '2' '0')"
+# 	distance_right="$(get_distance "${neighbors[3]}" '3' '0')"
+# 	echo "distance_up: $distance_up"
+# 	echo "distance_down: $distance_down"
+# 	echo "distance_left: $distance_left"
+# 	echo "distance_right: $distance_right"
+#
+# 	if [[ "$distance_up" == "$distance_down" && "$distance_up" == "$distance_left" && "$distance_up" == "$distance_right" ]]; then
+#
+# 		echo "Center found at: $key"
+# 		break
+#
+# 	fi
+#
+# done
+#
+
+

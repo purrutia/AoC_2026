@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+
+
+generate_barcode() {
+	local instructions=$1
+	local length=$2
+	local bc_generated=''
+	for (( i=0; i<length; i++ )); do
+		bc_generated+="$instructions"
+		if (( ${#bc_generated} > $length )); then
+			break
+		fi
+	done
+	bc_generated="${bc_generated:0:length}"
+	echo "$bc_generated"
+}
+# read the barcode
+barcoden=$(< /dev/stdin)
+barcode="${barcoden//$'\n'/}"
+
+instructions=''
+total_instructions=0
+
+echo "$barcode"
+bc_length="${#barcode}"
+
+
+# Main loop
+# Go through the barcode
+# divide the barcode on equal parts
+# test instructions on each part
+# if fails continue with the next loop
+# and add a new char to the instructions
+# repeat the process
+for (( i=0; i<$bc_length; i++ )); do
+	# Extract one char and add it to the instructions
+	instructions+="${barcode:i:1}"
+	echo "Instructions: $instructions"
+	if [[ "$instructions" =~ ^\?+$ ]]; then
+		continue
+	fi
+	#divide barcode on parts
+	inst_len="${#instructions}"
+	(( bc_parts = (bc_length / inst_len) + 1 ))
+	# check each char in instructions on each part
+	for (( j=0; j<inst_len; j++ )); do
+		inst_char="${instructions:j:1}"
+		if [[ "$inst_char" == '?' ]]; then
+			continue
+		fi
+		# the first part is the instructions
+		for (( k=1; k<bc_parts; k++ )); do
+			(( position = (k * inst_len) + j ))
+			pt_char="${barcode:position:1}";
+			if [[ "$pt_char" == '' || "$pt_char" == '?' ]]; then
+				continue
+			fi
+			if [[ "$inst_char" != "$pt_char" ]]; then
+				# if the char is not equal we need to add one more char to instructions
+				continue 3
+			fi
+		done
+	done
+	# if we get to this point we have the solution
+	echo "MATCH!"
+	break
+done
+
+echo "Total instructions is ${#instructions}"

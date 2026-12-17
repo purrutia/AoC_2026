@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+
+
+append_num() {
+	local current_num="$1"
+	local num="$2"
+	if [[ "$current_num" == '0' ]]; then
+		echo "$num"
+	else
+		echo "$current_num$num"
+	fi
+}
+
+mult_num() {
+	local current_num="$1"
+	local num="$2"
+
+	echo "$(( current_num * num ))"
+}
+
+div_num() {
+	local current_num="$1"
+	local num="$2"
+
+	echo "$(( current_num / num ))"
+}
+
+replace_num() {
+	local current_num="$1"
+	local original="$2"
+	local replacement="$3"
+
+	echo "${current_num//$original/$replacement}"
+}
+
+octal() {
+	local current_num="$1"
+	printf "%o\n" "$(( 10#$current_num ))"
+}
+
+backspace() {
+	local current_num="$1"
+	if (( "${#current_num}" == 1 )) ; then
+		echo '0'
+	else
+		echo "${current_num:0:-1}"
+	fi
+
+}
+
+press_btn() {
+local current_num="$1"
+local button="$2"
+if [[ "$button" =~ ^\[([0-9]+)\]$ ]]; then 
+	current_num="$( append_num $current_num ${BASH_REMATCH[1]})"
+elif [[ "$button" =~ ^\[\*([0-9]+)\]$ ]]; then
+	current_num="$(mult_num $current_num ${BASH_REMATCH[1]})"
+elif [[ "$button" =~ ^\[\/([0-9]+)\]$ ]]; then 
+	current_num="$(div_num $current_num ${BASH_REMATCH[1]})"
+elif [[ "$button" =~ ^\[([0-9]+)-\>([0-9]+)\]$ ]]; then 
+	current_num="$( replace_num $current_num ${BASH_REMATCH[1]} ${BASH_REMATCH[2]})"
+elif [[ "$button" =~ ^\[oct\]$ ]]; then 
+	current_num="$(octal $current_num)"
+elif [[ "$button" =~ ^\[bksp\]$ ]]; then 
+	current_num="$(backspace $current_num)"
+fi
+echo "$current_num"
+}
+
+get_results() {
+	local init="$1"
+	local button num
+
+	for button in "${buttons[@]}"; do
+		num="$(press_btn "$init" "$button")"
+		# numbers with more than 4 digits are not allowed
+		if (( "${#num}" > 4 )); then
+			continue
+		fi
+		# check if is a new result
+		# -z is true if string is empty
+		if [[ -z "${results[$num]}" ]]; then
+			results[$num]=1
+			totry+=("$num")
+			echo "New value: $num"
+		fi
+	done
+}
+
+# Main Loop
+read -ra buttons
+declare -p buttons
+declare -A results=([0]=1)
+# this is the queue of results to try
+totry=(0)
+
+while (( "${#totry[0]}" > 0 ));do
+
+	# pop up the first item
+	i="${totry[0]}"
+	unset 'totry[0]'
+	# reconstruct to try indices
+	totry=( "${totry[@]}" )
+	# call get results with the first item on the queue
+	get_results "$i"
+	echo "totry len: ${#totry[@]}"
+
+done
+
+sum_of_all='0'
+for key in "${!results[@]}"; do
+	((sum_of_all+=key))
+done
+echo "Sum of all = $sum_of_all"
